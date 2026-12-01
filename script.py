@@ -184,18 +184,43 @@ def globalPercentCigar():
                         +"Sequence Match : "+str(round(Egal/nbReads,2))+"\n"
                         +"Sequence Mismatch : "+str(round(X/nbReads,2))+"\n")
 
+def readsCount():
+    compteur = {}
+    with open ("mapping.sam","r") as outpudata:
+        for m, ligne in enumerate(outpudata):
+            if m<2:
+                continue
+            colonnes = ligne.strip().split("\t")
+            flag = colonnes[1]
+            if flag in compteur :
+                compteur[flag] += 1
+            else:   
+                compteur[flag] = 1
+        print(compteur)
+    for keys,values in compteur.items():
+        print("Flag : " +str(keys) + ", number of reads : " + str(values))
+        print("Informations : ", flagAnalyse(int(keys)))
+
 
  
 #### Summarise the results ####
 
 def Summary(fileName):
-   return None 
+   return None
    
 
 #### Main function ####
 
 def main(argv):
+    print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
+    print(readsCount())
 
+
+
+
+
+
+    
 
 ############### LAUNCH THE SCRIPT ###############
 
