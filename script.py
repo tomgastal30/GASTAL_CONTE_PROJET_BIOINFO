@@ -5,8 +5,8 @@
 __authors__ = ("Tom", "Ryan")
 __contact__ = ("tom.gastal@etu.umontpellier.fr","ryan.conte@etu.umontpellier.fr")
 __version__ = "0.0.1"
-__licence__ ="This program is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
+__licence__ = """This program is free software: you can redistribute it and/or modify 
+        it under the terms of the GNU General Public License as published by 
         the Free Software Foundation, either version 3 of the License, or
         (at your option) any later version.
         This program is distributed in the hope that it will be useful,
@@ -14,7 +14,7 @@ __licence__ ="This program is free software: you can redistribute it and/or modi
         MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
         GNU General Public License for more details.
         You should have received a copy of the GNU General Public License
-        along with this program. If not, see <https://www.gnu.org/licenses/>."
+        along with this program. If not, see <https://www.gnu.org/licenses/>."""
 
 
      
@@ -32,8 +32,7 @@ __licence__ ="This program is free software: you can redistribute it and/or modi
 
 ############### IMPORT MODULES ###############
 
-import os, sys, re ....
-
+import os, sys, re
 
 ############### FUNCTIONS TO :
 
@@ -56,6 +55,23 @@ def flagBinary(flag) :
         for t in range(add):
             flagB.insert(0,'0') # We insert 0 to complete until the maximal flag size.
     return flagB
+
+#### Analyse the flag and what it corresponds to ####
+def flagAnalyse(flag) :
+    
+    Dico_flag = {0:"Multiple segments", 1:"Segment properly aligned", 2:"Segment unmapped",
+    3:"Next segment unmapped", 4:"SEQ reverse complemented", 5:"SEQ next segment reverse complemented",
+    6:"Forward read", 7:"Reverse read", 8:"Secondary alignment", 9:"Not passing filters",
+    10:"PCR or optical duplicate", 11:"Supplementary alignment"}
+    n = 11 # highest 2^n possible value
+    while flag-2**n < 0 and n >= 0:
+        n += -1
+  
+    if flag-2**n >= 0 and n >= 0:
+        return(str(Dico_flag[n]) + " / " + str(flagAnalyse(flag-2**n)))
+    else:
+        return("")
+            
 
 
 #### Analyze the unmapped reads (not paired) ####
@@ -173,13 +189,13 @@ def globalPercentCigar():
 #### Summarise the results ####
 
 def Summary(fileName):
-    
+   return None 
    
 
 #### Main function ####
 
 def main(argv):
-    
+
 
 ############### LAUNCH THE SCRIPT ###############
 
