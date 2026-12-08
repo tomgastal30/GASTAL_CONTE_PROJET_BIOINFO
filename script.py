@@ -188,7 +188,7 @@ def readsCount():
     compteur = {}
     with open ("mapping.sam","r") as outpudata:
         for m, ligne in enumerate(outpudata):
-            if m<2:
+            if not ligne or ligne.startswith("@"):
                 continue
             colonnes = ligne.strip().split("\t")
             flag = colonnes[1]
@@ -201,7 +201,7 @@ def readsCount():
         print("Flag : " + str(keys) + ", number of reads : " + str(values))
         print("Informations : ", flagAnalyse(int(keys)))
 
-def qualite(n):
+def qualite(n = 60):
     compteur = {}
     if n < 11 :
         compteur[0,n] = 0
@@ -214,7 +214,7 @@ def qualite(n):
                 compteur[i,i+9]=0
     with open ("mapping.sam","r") as outpudata:
         for m, ligne in enumerate(outpudata):
-            if m<2:
+            if not ligne or ligne.startswith("@"):
                 continue
             colonnes = ligne.strip().split("\t")
             qualite = int(colonnes[4])
@@ -231,9 +231,7 @@ def qualite(n):
  
 #### Summarise the results ####
 
-def Summary(fileName):
-   return None
-   
+
 
 #### Main function ####
 
@@ -241,7 +239,7 @@ def main(argv):
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
     print(readsCount())
     print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
-    print(qualite(7))
+    print(qualite(60))
 
 
 
