@@ -198,13 +198,20 @@ def readsCount():
                 compteur[flag] = 1
         print(compteur)
     for keys,values in compteur.items():
-        print("Flag : " +str(keys) + ", number of reads : " + str(values))
+        print("Flag : " + str(keys) + ", number of reads : " + str(values))
         print("Informations : ", flagAnalyse(int(keys)))
 
-def qualiter(n):
+def qualite(n):
     compteur = {}
-    for i in range(0,n,10):
-        compteur[i,i+10]=0
+    if n < 11 :
+        compteur[0,n] = 0
+    else :
+        compteur[0,10] = 0
+        for i in range(11,n,10):
+            if n < i+11 :
+                compteur[i,n] = 0
+            else :
+                compteur[i,i+9]=0
     with open ("mapping.sam","r") as outpudata:
         for m, ligne in enumerate(outpudata):
             if m<2:
@@ -213,12 +220,12 @@ def qualiter(n):
             qualite = int(colonnes[4])
             for intervalle in compteur:
                 debut, fin =intervalle
-                if debut <= qualite < fin :
+                if debut <= qualite <= fin :
                     compteur[intervalle] += 1
                     break
         print(compteur)
     for keys,values in compteur.items():
-        print("qualite : " +str(keys) + ", number of reads : " + str(values))
+        print("Qualite : " + str(keys) + ", number of reads : " + str(values))
         
 
  
@@ -233,8 +240,9 @@ def Summary(fileName):
 def main(argv):
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
     print(readsCount())
-    print(qualiter(30))
-    
+    print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
+    print(qualite(7))
+
 
 
 
