@@ -127,12 +127,13 @@ def alignmentCount():
             if not ligne or ligne.startswith("@") : 
                 continue
             colonnes = ligne.strip().split("\t")
+            cigar = colonnes[5]
             size = int(colonnes[8])
             if size != 0: # ignore unmapped reads
-                if rname in compteur :
-                    compteur[rname] += 1
+                if cigar in compteur :
+                    compteur[cigar] += 1
                 else :
-                    compteur[rname] = 1
+                    compteur[cigar] = 1
     print(compteur)
 
 def qualite(n = 60):
@@ -168,7 +169,7 @@ def main(argv):
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
     print(readsCount())
     print("############ NUMBER OF READS PER REFERENCE (Q3) ############" + '\n')
-    print()
+    print(alignmentCount())
     print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
     print(qualite(43))
     print(readCigar("102S40M8S"))
