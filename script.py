@@ -83,7 +83,7 @@ def readCigar(cigar):
             dico[k] = int(value[n])   # if key not exist, create and add value
             n += 1
         else:
-            dico[k] += int(value[n])  # inf key exist add value
+            dico[k] += int(value[n])  # if key exist add value
             n += 1
     return dico
 
@@ -154,6 +154,21 @@ def readsCount(n = 60):
         print("Flag : " + str(keys) + ", number of reads : " + str(values))
         print("Informations : ", flagAnalyse(int(keys)))
 
+def alignmentCount():
+    compteur = {}
+    with open ("mapping.sam","r") as outpudata :
+        for m, ligne in enumerate(outpudata) :
+            if not ligne or ligne.startswith("@") : 
+                continue
+            colonnes = ligne.strip().split("\t")
+            rname = colonnes[2]
+            if rname != "*": # ignore unmapped reads
+                if rname in compteur :
+                    compteur[rname] += 1
+                else :
+                    compteur[rname] = 1
+    print(compteur)
+
 def qualite(n = 60):
     print("##### QUALITY = " + str(n) + " #####" + '\n') 
     compteur = {}
@@ -186,8 +201,10 @@ def qualite(n = 60):
 def main(argv):
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
     print(readsCount())
+    print("############ NUMBER OF READS PER REFERENCE (Q3) ############" + '\n')
+    print()
     print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
-    print(qualite())
+    print(qualite(43))
 
 
 
