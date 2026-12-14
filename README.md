@@ -1,7 +1,4 @@
 # Lecture et analyse d'un fichier .Sam
-Notre code fait un resumer de ce qui se trouve dans le fichier en 
-regardent le nombre de read par flag et leur signification en excluent les reads non mapper 
-ensuite on regarde l'homogeneiter de lalignement des reads sur la sequence de reference a l'aide du pourcentage de M dans le cigard
-et pour finir nous controlons la qualiter des reads 
+Notre code réalise un résumé du contenu du fichier en comptant le nombre de reads par flag et en interprétant leur signification, tout en excluant les reads non mappés. Ensuite, nous évaluons l'homogénéité de l'alignement des reads sur la séquence de référence à l'aide du pourcentage de correspondances (« M ») dans le CIGAR. Enfin, nous contrôlons la qualité des reads.
 
 
