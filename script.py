@@ -85,10 +85,6 @@ def readCigar(cigar):
         else:
             dico[k] += int(value[n])  # if key exist add value
             n += 1
-    return dico
-
-### Analyse the CIGAR = regular expression that summarise each read alignment ###
-def percentMutation(dico):
         
     totalValue = 0 # Total number of mutations
     for v in dico :
@@ -101,39 +97,8 @@ def percentMutation(dico):
             res += (str(round((dico[mut] * 100) / totalValue, 2)) + ";")
         else :
             res += ("0.00" + ";")
-    return res
+    return [res, str(round((dico['M'] * 100) / totalValue, 2))]
 
-def globalPercentCigar():
-    """
-      Global representation of cigar distribution.
-    """
-    
-    with open ("outpuTable_cigar.txt","r") as outpuTable, open("Final_Cigar_table.txt", "w") as FinalCigar:
-        nbReads, M, I, D, S, H, N, P, X, Egal = [0 for n in range(10)]
-
-        for line in outpuTable :
-            mutValues = line.split(";")
-            nbReads += 2
-            M += float(mutValues[2])+float(mutValues[12])
-            I += float(mutValues[3])+float(mutValues[13])
-            D += float(mutValues[4])+float(mutValues[14])
-            S += float(mutValues[5])+float(mutValues[15])
-            H += float(mutValues[6])+float(mutValues[16])
-            N += float(mutValues[7])+float(mutValues[17])
-            P += float(mutValues[8])+float(mutValues[18])
-            X += float(mutValues[9])+float(mutValues[19])
-            Egal += float(mutValues[10])+float(mutValues[20])
-
-        FinalCigar.write("Global cigar mutation observed :"+"\n"
-                        +"Alignlent Match : "+str(round(M/nbReads,2))+"\n"
-                        +"Insertion : "+str(round(I/nbReads,2))+"\n"
-                        +"Deletion : "+str(round(D/nbReads,2))+"\n"
-                        +"Skipped region : "+str(round(S/nbReads,2))+"\n"
-                        +"Soft Clipping : "+str(round(H/nbReads,2))+"\n"
-                        +"Hard Clipping : "+str(round(N/nbReads,2))+"\n"
-                        +"Padding : "+str(round(P/nbReads,2))+"\n"
-                        +"Sequence Match : "+str(round(Egal/nbReads,2))+"\n"
-                        +"Sequence Mismatch : "+str(round(X/nbReads,2))+"\n")
 
 def readsCount(n = 60):
     compteur = {}
@@ -144,8 +109,9 @@ def readsCount(n = 60):
             colonnes = ligne.strip().split("\t") # convert the columns in lists
             flag = colonnes[1]
             qualite = int(colonnes[4])
-            if qualite <= n : # quality comparison
-                if flag in compteur :
+            size = int(colonnes[8])
+            if qualite <= n and size != 0: # quality comparison + ignore unmapped reads
+                if flag in compteur:
                     compteur[flag] += 1 # indent the entry
                 else :   
                     compteur[flag] = 1 # create the entry
@@ -161,8 +127,8 @@ def alignmentCount():
             if not ligne or ligne.startswith("@") : 
                 continue
             colonnes = ligne.strip().split("\t")
-            rname = colonnes[2]
-            if rname != "*": # ignore unmapped reads
+            size = int(colonnes[8])
+            if size != 0: # ignore unmapped reads
                 if rname in compteur :
                     compteur[rname] += 1
                 else :
@@ -205,6 +171,7 @@ def main(argv):
     print()
     print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
     print(qualite(43))
+    print(readCigar("102S40M8S"))
 
 
 
