@@ -97,9 +97,9 @@ def readCigar(cigar):
             res += (str(round((dico[mut] * 100) / totalValue, 2)) + ";")
         else :
             res += ("0.00" + ";")
-    return [res, str(round((dico['M'] * 100) / totalValue, 2))]
+    return [res, int(round((dico['M'] * 100) / totalValue, 2))]
 
-
+### Count the number of reads of each flag lower than a given quality limit ###
 def readsCount(n = 60):
     compteur = {}
     with open ("mapping.sam","r") as outpudata : # open the mapping.sam file read-only
@@ -120,6 +120,7 @@ def readsCount(n = 60):
         print("Flag : " + str(keys) + ", number of reads : " + str(values))
         print("Informations : ", flagAnalyse(int(keys)))
 
+### Count the number of reads for each mutation percentage intervals ###
 def alignmentCount():
     compteur = {}
     with open ("mapping.sam","r") as outpudata :
@@ -134,20 +135,33 @@ def alignmentCount():
                     compteur[cigar] += 1
                 else :
                     compteur[cigar] = 1
-    print(compteur)
+    cigar_compteur = {(0,50) : 0, (51,90) : 0, (91,99) : 0, (100,100) : 0} # mutation percentage intervals
+
+    for keys,values in compteur.items():
+        for intervalle in cigar_compteur:
+            cigar = readCigar(keys)[1] # extract the cigar + convert it into mutation percentage
+            debut, fin = intervalle
+            if debut <= cigar <= fin:
+                cigar_compteur[(debut,fin)] += values
+    
+    print(str((0,50)) + "% = Non homogeneous alignments, number of reads : " + str(cigar_compteur[(0,50)]))
+    print(str((51,90)) + "% = Moderately homogeneous alignments%, number of reads : " + str(cigar_compteur[(51,90)]))
+    print(str((91,99)) + "% = Almost perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(91,99)]))
+    print(str(100) + "% = Perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(100,100)]))
 
 def qualite(n = 60):
     print("##### QUALITY = " + str(n) + " #####" + '\n') 
     compteur = {}
-    if n < 11 :
+    if n < 11 : # only create one entry if n<11
         compteur[0,n] = 0
     else :
         compteur[0,10] = 0
-        for i in range(11,n,10) :
+        for i in range(11,n,10) : # 11 to n by 10s
             if n < i+11 :
                 compteur[i,n] = 0
             else :
                 compteur[i,i+9]=0
+    print(compteur)
     with open ("mapping.sam","r") as outpudata:
         for m, ligne in enumerate(outpudata):
             if not ligne or ligne.startswith("@") :
@@ -172,12 +186,13 @@ def qualite(n = 60):
 
 def main(argv):
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
-    print(readsCount())
-    print("############ NUMBER OF READS PER REFERENCE (Q3) ############" + '\n')
-    print(alignmentCount())
+    readsCount()
+    print('\n')
+    print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
+    alignmentCount()
+    print('\n')
     print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
-    print(qualite(43))
-    print(readCigar("102S40M8S"))
+    qualite(43)
 
 
 
