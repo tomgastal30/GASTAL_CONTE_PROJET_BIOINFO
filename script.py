@@ -99,9 +99,29 @@ def readCigar(cigar):
             res += ("0.00" + ";")
     return [res, int(round((dico['M'] * 100) / totalValue, 2))]
 
-### Count the number of reads of each flag lower than a given quality limit ###
-def readsCount(file, n = 60):
+### Open the given file ONCE as a a list of parsed read dictionaries ###
+def parse_sam(file_path):
+    """Opens a .sam file once and returns a list of parsed read dictionaries."""
+    reads = []
+    with open(file_path, "r") as sam_file:
+        for ligne in sam_file:
+            if not ligne or ligne.startswith("@"):  # Skip empty or header lines
+                continue
+            colonnes = ligne.strip().split("\t")
+            reads.append({
+                "flag": int(colonnes[1]),
+                "qualite": int(colonnes[4]),
+                "size": int(colonnes[8]),
+                "raw_columns": colonnes  # Keep the full row in case other functions need other columns
+            })
+    return reads
+
+### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
+def readsCount(file):
     compteur = {}
+    n = int(input("Enter a quality limit for the number of reads of each flag (between 0 and 60): "))
+    while n<0 or n>60 : # if the quality limit isn't in the interval of the file [0:60]
+        n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
     with open (file,"r") as outpudata : # open the mapping.sam file read-only
         for m, ligne in enumerate(outpudata) :
             if not ligne or ligne.startswith("@") : # don't work with the header lines
@@ -115,12 +135,13 @@ def readsCount(file, n = 60):
                     compteur[flag] += 1 # indent the entry
                 else :   
                     compteur[flag] = 1 # create the entry
+    print('\n')
     print("##### QUALITY = " + str(n) + " #####" + '\n') 
     for keys,values in compteur.items() :
         print("Flag : " + str(keys) + ", number of reads : " + str(values))
         print("Informations : ", flagAnalyse(int(keys)))
 
-### Count the number of reads for each mutation percentage intervals ###
+### Count the number of reads for each mutation percentage interval ###
 def alignmentCount(file):
     compteur = {}
     with open (file,"r") as outpudata :
@@ -145,11 +166,16 @@ def alignmentCount(file):
                 cigar_compteur[(debut,fin)] += values
     
     print(str((0,50)) + "% = Non homogeneous alignments, number of reads : " + str(cigar_compteur[(0,50)]))
-    print(str((51,90)) + "% = Moderately homogeneous alignments%, number of reads : " + str(cigar_compteur[(51,90)]))
+    print(str((51,90)) + "% = Moderately homogeneous alignments, number of reads : " + str(cigar_compteur[(51,90)]))
     print(str((91,99)) + "% = Almost perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(91,99)]))
     print(str(100) + "% = Perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(100,100)]))
 
-def qualite(file, n = 60):
+### Count the number of reads for each quality interval, lower than a given quality limit ###
+def qualite(file):
+    n = int(input("Enter a quality limit for the quality intervals (between 0 and 60): "))
+    while n<0 or n>60 :
+        n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
+    print('\n')
     print("##### QUALITY = " + str(n) + " #####" + '\n') 
     compteur = {}
     if n < 11 : # only create one entry if n<11
@@ -161,7 +187,6 @@ def qualite(file, n = 60):
                 compteur[i,n] = 0
             else :
                 compteur[i,i+9]=0
-    print(compteur)
     with open (file,"r") as outpudata:
         for m, ligne in enumerate(outpudata):
             if not ligne or ligne.startswith("@") :
@@ -186,21 +211,23 @@ def qualite(file, n = 60):
 
 def main(argv):
 
-    if len(argv) < 1:
+    if len(argv) < 1: # if no argument is given, the code don't run
         print("Usage: python script.py <mapping_file>")
+        print("The User must specify the mapping file in argument.")
         sys.exit(1)
 
-    mapping_file = argv[0]
+    mapping_file = argv[0] # mapping file = first argument
 
+    print('\n')
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
     readsCount(mapping_file)
     print('\n')
     print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
     alignmentCount(mapping_file)
     print('\n')
-    print("############ NUMBER OF READS PER QUALITY INTERVALLE (Q4) ############" + '\n')
-    qualite(mapping_file, 43)
-
+    print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
+    qualite(mapping_file)
+    print('\n')
 
 
 
