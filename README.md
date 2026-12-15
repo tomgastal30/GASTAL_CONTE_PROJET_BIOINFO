@@ -1,4 +1,15 @@
-# Lecture et analyse d'un fichier .Sam
-Notre code réalise un résumé du contenu du fichier en comptant le nombre de reads par flag et en interprétant leur signification, tout en excluant les reads non mappés. Ensuite, nous évaluons l'homogénéité de l'alignement des reads sur la séquence de référence à l'aide du pourcentage de correspondances (« M ») dans le CIGAR. Enfin, nous contrôlons la qualité des reads.
+######################
+##### 15/12/2026 #####
+#### GASTAL CONTE ####
+##  Bioinfo Project ##
+#####   HAI724I  #####
+######################
 
+In this project, we perform the analysis of a mapping Sam file.
+To do so, we program a Python code with several functions to have information about the reads.
+These functions are used to:
+- Count the number of mapped reads for each flag
+- Give the functionnal information about each flag
+- Count the number of mapped reads based on the Cigar, which is an homogeneity indicator
+- Count the number of mapped reads for quality intervals
 
