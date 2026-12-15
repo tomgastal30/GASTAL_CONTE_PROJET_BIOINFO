@@ -14,7 +14,8 @@ __licence__ = """This program is free software: you can redistribute it and/or m
         MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
         GNU General Public License for more details.
         You should have received a copy of the GNU General Public License
-        along with this program. If not, see <https://www.gnu.org/licenses/>."""
+        along with this program. If not, see <https://www.gnu.org/licenses/>.
+        Remi is beautiful, I love him."""
 
 
      
@@ -63,7 +64,7 @@ def flagAnalyse(flag) :
 ### Analyse the CIGAR = regular expression that summarise each read alignment ###
 def readCigar(cigar): 
    
-    ext = re.findall('\w',cigar) # split cigar 
+    ext = re.findall(r'\w',cigar) # split cigar 
     key=[] 
     value=[]    
     val=""
@@ -99,42 +100,41 @@ def readCigar(cigar):
             res += ("0.00" + ";")
     return [res, int(round((dico['M'] * 100) / totalValue, 2))]
 
-### Open the given file ONCE as a a list of parsed read dictionaries ###
-def parse_sam(file_path):
-    """Opens a .sam file once and returns a list of parsed read dictionaries."""
+### Open the given file ONCE as a list of parsed read dictionaries ###
+def open_sam(file_path):
     reads = []
     with open(file_path, "r") as sam_file:
         for ligne in sam_file:
-            if not ligne or ligne.startswith("@"):  # Skip empty or header lines
+            if not ligne or ligne.startswith("@"):  # don't work with the header lines
                 continue
-            colonnes = ligne.strip().split("\t")
+            colonnes = ligne.strip().split("\t") # convert the columns in lists
             reads.append({
                 "flag": int(colonnes[1]),
                 "qualite": int(colonnes[4]),
-                "size": int(colonnes[8]),
-                "raw_columns": colonnes  # Keep the full row in case other functions need other columns
+                "cigar": str(colonnes[5]),
+                "size": int(colonnes[8])
+                # "raw_columns": colonnes # Keep the full row in case other functions need other columns
             })
     return reads
 
 ### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
-def readsCount(file):
+def readsCount(reads):
     compteur = {}
     n = int(input("Enter a quality limit for the number of reads of each flag (between 0 and 60): "))
     while n<0 or n>60 : # if the quality limit isn't in the interval of the file [0:60]
         n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
-    with open (file,"r") as outpudata : # open the mapping.sam file read-only
-        for m, ligne in enumerate(outpudata) :
-            if not ligne or ligne.startswith("@") : # don't work with the header lines
-                continue
-            colonnes = ligne.strip().split("\t") # convert the columns in lists
-            flag = colonnes[1]
-            qualite = int(colonnes[4])
-            size = int(colonnes[8])
-            if qualite <= n and size != 0: # quality comparison + ignore unmapped reads
+    for read in reads:
+           
+        flag = read["flag"]
+        qualite = read["qualite"]
+        size = read["size"]
+        
+        if qualite <= n and size != 0: # quality comparison + ignore unmapped reads
                 if flag in compteur:
                     compteur[flag] += 1 # indent the entry
                 else :   
                     compteur[flag] = 1 # create the entry
+
     print('\n')
     print("##### QUALITY = " + str(n) + " #####" + '\n') 
     for keys,values in compteur.items() :
@@ -142,20 +142,18 @@ def readsCount(file):
         print("Informations : ", flagAnalyse(int(keys)))
 
 ### Count the number of reads for each mutation percentage interval ###
-def alignmentCount(file):
+def alignmentCount(reads):
     compteur = {}
-    with open (file,"r") as outpudata :
-        for m, ligne in enumerate(outpudata) :
-            if not ligne or ligne.startswith("@") : 
-                continue
-            colonnes = ligne.strip().split("\t")
-            cigar = colonnes[5]
-            size = int(colonnes[8])
-            if size != 0: # ignore unmapped reads
-                if cigar in compteur :
-                    compteur[cigar] += 1
-                else :
-                    compteur[cigar] = 1
+    for read in reads:
+            
+        cigar = read["cigar"]
+        size = read["size"]
+        if size != 0: # ignore unmapped reads
+            if cigar in compteur :
+                compteur[cigar] += 1
+            else :
+                compteur[cigar] = 1
+    
     cigar_compteur = {(0,50) : 0, (51,90) : 0, (91,99) : 0, (100,100) : 0} # mutation percentage intervals
 
     for keys,values in compteur.items():
@@ -171,7 +169,7 @@ def alignmentCount(file):
     print(str(100) + "% = Perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(100,100)]))
 
 ### Count the number of reads for each quality interval, lower than a given quality limit ###
-def qualite(file):
+def qualite(reads):
     n = int(input("Enter a quality limit for the quality intervals (between 0 and 60): "))
     while n<0 or n>60 :
         n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
@@ -187,17 +185,15 @@ def qualite(file):
                 compteur[i,n] = 0
             else :
                 compteur[i,i+9]=0
-    with open (file,"r") as outpudata:
-        for m, ligne in enumerate(outpudata):
-            if not ligne or ligne.startswith("@") :
-                continue
-            colonnes = ligne.strip().split("\t")
-            qualite = int(colonnes[4])
-            for intervalle in compteur :
-                debut, fin = intervalle
-                if debut <= qualite <= fin : # compare the quality in the intervals
-                    compteur[intervalle] += 1
-                    break
+    for read in reads:
+
+        qualite = read["qualite"]
+        for intervalle in compteur :
+            debut, fin = intervalle
+            if debut <= qualite <= fin : # compare the quality in the intervals
+                compteur[intervalle] += 1
+                break
+
     for keys,values in compteur.items():
         print("Qualite : " + str(keys) + ", number of reads : " + str(values))
         
@@ -216,17 +212,19 @@ def main(argv):
         print("The User must specify the mapping file in argument.")
         sys.exit(1)
 
-    mapping_file = argv[0] # mapping file = first argument
+    reads = open_sam(argv[0]) # mapping file = first argument
 
+    print("## FIRST LINE OF THE READS LIST ##")
+    print(reads[1])
     print('\n')
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
-    readsCount(mapping_file)
+    readsCount(reads)
     print('\n')
     print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
-    alignmentCount(mapping_file)
+    alignmentCount(reads)
     print('\n')
     print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
-    qualite(mapping_file)
+    qualite(reads)
     print('\n')
 
 
