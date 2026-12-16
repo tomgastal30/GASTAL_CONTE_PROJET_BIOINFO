@@ -35,21 +35,50 @@ __licence__ = """This program is free software: you can redistribute it and/or m
 
 import os, sys, re
 
+# 1/ Check and open the file
+
+### Open the given file ONCE as a list of parsed read dictionaries ###
+def openSam(file_path):
+    reads = []
+    has_reads = False
+    with open(file_path, "r") as sam_file:
+        for ligne in sam_file:
+            if not ligne or ligne.startswith("@"):  # don't work with the header lines
+                continue
+            colonnes = ligne.strip().split("\t") # convert the columns in lists
+            has_reads = True
+            if len(colonnes) < 11: # Check SAM format (at least 11 columns)
+                raise ValueError("Invalid SAM file: less than 11 columns.")
+
+            if isMapped(int(colonnes[1])): # ignore unmapped reads
+                reads.append({
+                    "qname": colonnes[0],
+                    "flag": int(colonnes[1]),
+                    "qualite": int(colonnes[4]),
+                    "cigar": str(colonnes[5]),
+                    "size": int(colonnes[8])
+                    #, "raw_columns": colonnes # Keep the full row in case other functions need other columns
+            })
+    if not has_reads:
+        raise ValueError("Empty SAM file or no mapped reads found.")
+
+    return reads
+
+# 2/ Functions to analyse the different columns in the file
+
 #### Analyse the flag and what it corresponds to ####
 def flagAnalyse(flag) :
     
-    Dico_flag = {0:"Multiple segments", 1:"Segment properly aligned", 2:"Segment unmapped",
-    3:"Next segment unmapped", 4:"SEQ reverse complemented", 5:"SEQ next segment reverse complemented",
-    6:"Forward read", 7:"Reverse read", 8:"Secondary alignment", 9:"Not passing filters",
-    10:"PCR or optical duplicate", 11:"Supplementary alignment"} # functionnal decomposition of the flag
+    Dico_flag = {0:"has multiple segments", 1:"is properly aligned", 2:"is unmapped",
+    3:"with the next segment unmapped", 4:"is reverse complemented", 5:"with next segment reverse complemented",
+    6:"forward strand", 7:"reverse strand", 8:"secondary alignment", 9:"QC failed",
+    10:"PCR or optical duplicate", 11:"supplementary alignment"} # functionnal decomposition of the flag
     n = 11 # highest 2^n possible value
     while flag-2**n < 0 and n >= 0 :
         n += -1
   
     if flag-2**n >= 0 and n >= 0 :
-        return(str(Dico_flag[n]) + " / " + str(flagAnalyse(flag-2**n))) # recursive call
-    else:
-        return("")
+        return(str(Dico_flag[n]) + (", " + flagAnalyse(flag-2**n) if flag-2**n > 0 else "")) # recursive call
 
 #### Flag is mapped or not ####
 def isMapped(flag):
@@ -95,48 +124,37 @@ def readCigar(cigar):
             res += ("0.00" + ";")
     return [res, int(round((dico['M'] * 100) / totalValue, 2))]
 
-### Open the given file ONCE as a list of parsed read dictionaries ###
-def open_sam(file_path):
-    reads = []
-    with open(file_path, "r") as sam_file:
-        for ligne in sam_file:
-            if not ligne or ligne.startswith("@"):  # don't work with the header lines
-                continue
-            colonnes = ligne.strip().split("\t") # convert the columns in lists
-            if isMapped(int(colonnes[1])): # ignore unmapped reads
-                reads.append({
-                    "flag": int(colonnes[1]),
-                    "qualite": int(colonnes[4]),
-                    "cigar": str(colonnes[5]),
-                    "size": int(colonnes[8])
-                    #, "raw_columns": colonnes # Keep the full row in case other functions need other columns
-            })
-    return reads
+# 3/ Main functions of the code
 
 ### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
-def readsCount(reads):
+def readsCount(reads, n):
     compteur = {}
-    n = int(input("Enter a quality limit for the number of reads of each flag (between 0 and 60): "))
-    while n<0 or n>60 : # if the quality limit isn't in the interval of the file ]0:60[
-        n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
     for read in reads:
-           
+
+        qname = read["qname"]   
         flag = read["flag"]
         qualite = read["qualite"]
         
         if qualite <= n: # quality comparison
                 if flag in compteur:
-                    compteur[flag] += 1 # indent the entry
+                    compteur[flag]["count"] += 1 # indent the entry
+                    compteur[flag]["qnames"].append(qname) # add the qname to the list
                 else :   
-                    compteur[flag] = 1 # create the entry
-
-    print('\n')
-    print("##### QUALITY = " + str(n) + " #####" + '\n') 
+                    compteur[flag] = {"count": 1, "qnames": [qname]} # create the entry
     total = 0
-    for keys,values in compteur.items() :
-        print("Flag : " + str(keys) + ", number of reads : " + str(values))
-        print("Informations : ", flagAnalyse(int(keys)))
-        total += int(values)
+    for flag, infos in compteur.items() :
+        print("Flag :", flag,", number of reads :", infos["count"])
+        print("Informations : the read is", flagAnalyse(flag))
+        total += infos["count"]
+
+        # Search for complementary flags
+        for other_flag, other_infos in compteur.items():
+            if flag < other_flag:
+                common_qnames = set(infos["qnames"]) & set(other_infos["qnames"])
+
+                if common_qnames:
+                    print("<### COMPLEMENTARY FLAGS ###>")
+
     print("TOTAL = ", str(total))
 
 ### Count the number of reads for each mutation percentage interval ###
@@ -168,12 +186,7 @@ def alignmentCount(reads):
     print("TOTAL = ", str(total))
 
 ### Count the number of reads for each quality interval, lower than a given quality limit ###
-def qualite(reads):
-    n = int(input("Enter a quality limit for the quality intervals (between 0 and 60): "))
-    while n<0 or n>60 :
-        n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60): "))
-    print('\n')
-    print("##### QUALITY = " + str(n) + " #####" + '\n') 
+def qualite(reads, n): 
     compteur = {}
     if n < 11 : # only create one entry if n<11
         compteur[0,n] = 0
@@ -199,10 +212,9 @@ def qualite(reads):
         total += int(values)
     print("TOTAL = ", str(total))     
 
- 
-#### Summarise the results ####
+#### Summarize the results ####
 
-
+## Output function ?
 
 #### Main function ####
 
@@ -212,21 +224,47 @@ def main(argv):
         print("Usage: python script.py <mapping_file>")
         print("The User must specify the mapping file in argument.")
         sys.exit(1)
+    
+    path = argv[0] # mapping file = first argument
+    while True:
+        if not(os.path.isfile(path) and os.path.exists(path) and path.endswith(".sam")): # test if the path is an existing sam file
+            print(path + " does not exists or isn't a sam file.")
+            path = input("Give an existing sam file/path (must have the .sam extension): ")
+            continue
+    
+        try:
+            reads = openSam(path)
+            break
 
-    reads = open_sam(argv[0]) # mapping file = first argument
+        except ValueError as e:
+            print(e)
+            path = input("Give a valid SAM file: ")
+
+    rep = input("Do you want to use a quality limit ? [y/n] : ")
+    while rep != 'y' and rep!= 'n':
+        rep = input("Please answer by 'y' or 'n' : ")
+    if rep == 'y':
+        n = int(input("Enter a quality limit for the quality intervals (between 0 and 60). By default, we recommand 30 : "))
+        while n<0 or n>60 :
+            n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60). By default, we recommand 30 : "))
+    else:
+        n = 60 # maximum value for the quality limit = no limit
 
     print('\n')
-    print("## FIRST LINE OF THE READS LIST = DICTIONARY ##")
-    print(reads[1])
+    print("##### QUALITY LIMIT = " + str(n) + " #####")
+    print('\n')
+    print("## READS LIST = LIST OF DICTIONARIES ##")
+    print("One read correspond to one dictionary in the list. An example is given below with the first read in the list.")
+    print("FIRST READ = " + str(reads[1]))
     print('\n')
     print("############ NUMBER OF READS IN EACH FLAG + INTERPRETATION (Q1 / Q2) ############" + '\n')
-    readsCount(reads)
+    readsCount(reads, n)
     print('\n')
     print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
     alignmentCount(reads)
     print('\n')
     print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
-    qualite(reads)
+    qualite(reads, n)
     print('\n')
 
 
