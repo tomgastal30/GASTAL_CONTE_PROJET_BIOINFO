@@ -33,9 +33,25 @@ __licence__ = """This program is free software: you can redistribute it and/or m
 
 ############### IMPORT MODULES ###############
 
-import os, sys, re
-import matplotlib.pyplot as plt
-# 1/ Check and open the file
+import os, sys, re, matplotlib.pyplot as plt, io
+
+# Stockage des resultats en memoire
+historique = io.StringIO()
+
+# Conservation du terminal original
+terminal = sys.stdout
+
+class Tee:
+    def write(self, message):
+        terminal.write(message)
+        historique.write(message)
+
+    def flush(self):
+        terminal.flush()
+        historique.flush()
+
+# Affichage dans le terminal et stockage en memoire
+sys.stdout = Tee()
 
 ### Open the given file ONCE as a list of parsed read dictionaries ###
 def openSam(file_path):
@@ -284,11 +300,29 @@ def main(argv):
         
 
 
-
-
     
-
 ############### LAUNCH THE SCRIPT ###############
 
 if __name__ == "__main__":
     main(sys.argv[1:])
+
+# Restauration du terminal
+sys.stdout = terminal
+
+# Proposition d'exportation
+
+choix_export = input("Would you want to export your result ? [y/n] : ")
+while choix_export !='y' and choix_export != 'n' :
+    choix_export = input("Please answer by 'y' or 'n' : ")
+if choix_export in ["y"]:
+    nom = input("Name your fichier of resultant : ")
+    if not nom:
+        nom = "resultats"
+    if not nom.endswith(".txt"):
+        nom += ".txt"
+    with open(nom, "w", encoding="utf-8") as fichier:
+        fichier.write(historique.getvalue())
+else:
+    print("Aucun fichier exporté.")
+
+historique.close()
