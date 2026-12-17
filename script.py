@@ -34,7 +34,7 @@ __licence__ = """This program is free software: you can redistribute it and/or m
 ############### IMPORT MODULES ###############
 
 import os, sys, re
-
+import matplotlib.pyplot as plt
 # 1/ Check and open the file
 
 ### Open the given file ONCE as a list of parsed read dictionaries ###
@@ -87,12 +87,10 @@ def isMapped(flag):
 
 ### Analyse the CIGAR = regular expression that summarise each read alignment ###
 def readCigar(cigar): 
-   
     ext = re.findall(r'\w',cigar) # split cigar 
     key=[] 
     value=[]    
     val=""
-
     for i in range(0,len(ext)): # For each numeric values or alpha numeric
         if (ext[i] == 'M' or ext[i] == 'I' or ext[i] == 'D' or ext[i] == 'S' or ext[i] == 'H' or ext[i] == "N" or ext[i] == 'P'or ext[i] == 'X'or ext[i] == '=') :
             key.append(ext[i])
@@ -100,7 +98,6 @@ def readCigar(cigar):
             val = ""
         else :
             val = "" + val + ext[i]  # Else concatenate in order of arrival
-    
     dico = {}
     n = 0
     for k in key:   # Dictionnary contruction in range size lists              
@@ -117,6 +114,7 @@ def readCigar(cigar):
 
     mutList = ['M','I','D','S','H','N','P','X','=']
     res = ""
+    a =[]
     for mut in mutList : # Calculated percent of mutation if mut present in the dictionnary, else, percent of mut = 0
         if mut in dico.keys() :
             res += (str(round((dico[mut] * 100) / totalValue, 2)) + ";")
@@ -124,7 +122,6 @@ def readCigar(cigar):
             res += ("0.00" + ";")
     return [res, int(round((dico['M'] * 100) / totalValue, 2))]
 
-# 3/ Main functions of the code
 
 ### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
 def readsCount(reads, n):
@@ -205,12 +202,24 @@ def qualite(reads, n):
             if debut <= qualite <= fin : # compare the quality in the intervals
                 compteur[intervalle] += 1
                 break
-
     total = 0
+    x=[]
+    y=[]
     for keys,values in compteur.items():
         print("Qualite : " + str(keys) + ", number of reads : " + str(values))
+        x.append(str(keys))
+        y.append(values)
         total += int(values)
-    print("TOTAL = ", str(total))     
+    print("TOTAL = ", str(total))
+    return x,y
+
+def graphique_qualite(x, y):
+    plt.bar(x,y,color="steelblue", edgecolor="black")
+    plt.xlabel("quality maping")
+    plt.ylabel("Nomber of reads")
+    plt.title("Distribution of quality by nomber of reads")
+    plt.show()
+
 
 #### Summarize the results ####
 
@@ -264,9 +273,15 @@ def main(argv):
     alignmentCount(reads)
     print('\n')
     print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
-    qualite(reads, n)
+    x,y = qualite(reads, n)
     print('\n')
-
+    
+    grap = input("Do you want to see the plot about the distribution of quality by nomber of reads ? [y/n] : ")
+    while grap != 'y' and grap !='n':
+        grap= input("Please answer by 'y' or 'n' : ")
+    if grap == 'y':
+        graphique_qualite(x,y)
+        
 
 
 
