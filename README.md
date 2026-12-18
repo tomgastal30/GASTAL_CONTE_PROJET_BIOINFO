@@ -32,7 +32,7 @@ These functions are used to:
 
 - Count the number of mapped reads for each flag.
 - Give functional information about each flag.
-- Count the number of mapped reads based on the Cigar, which is an homogeneity indicator.
+- Count the number of mapped reads based on the Cigar, which is an alignment quality indicator.
   - In addition, you can choose if you want the program to generate a graph of the distribution of the number of reads per indel percentages.
 - Count the number of mapped reads for quality intervals.
   - In addition, you can choose if you want the program to generate a graph of the distribution of the number of reads per quality interval.
