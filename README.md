@@ -3,15 +3,15 @@
 #### GASTAL CONTE ####
 ##  Bioinfo Project ##
 #####   HAI724I  #####
-######################
+######################<br>
 There are several possible options for running our script.
 
-[-h/--help] 
-    to see what other options are possible
--i / --input 
-    to insert a file
-[-o/--output] 
-    which allows you to create a text file to save what you have done
+[-h/--help] <br>
+&emsp;to see what other options are possible <br>
+-i / --input <br>
+&emsp;to insert a file<br>
+[-o/--output] <br>
+&emsp;which allows you to create a text file to save what you have done<br>
 
 ```bash
 python3 script.py [-h / --help] -i Input.sam [-o/ --output 'name_you_want.txt']
