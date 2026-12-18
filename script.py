@@ -122,6 +122,7 @@ def readCigar(cigar):
             res += ("0.00" + ";")
     return [res, int(round((dico.get('M',0) * 100) / totalValue, 2)), int(round(((dico.get('I',0)+dico.get('D',0)) * 100) / totalValue, 2))]
 
+# 3/ Main functions in the file
 
 ### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
 def readsCount(reads, n):
@@ -219,6 +220,8 @@ def qualite(reads, n):
     print("TOTAL = ", str(total))
     return x,y
 
+# 4/ Functions to print the graphs
+
 def graphique_qualite(x, y):
     plt.bar(x,y,color="steelblue", edgecolor="black")
     plt.xlabel("Mapping quality")
@@ -242,7 +245,9 @@ def plotIndels(indelCount):
     plt.tight_layout()
     plt.show(block=False)
     plt.pause(0.1)
-    
+
+# 5/ More functions to generate the output file
+
 # Store the results
 historique = io.StringIO()
 
