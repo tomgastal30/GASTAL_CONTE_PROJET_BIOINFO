@@ -130,7 +130,6 @@ def readCigar(cigar):
 
     mutList = ['M','I','D','S','H','N','P','X','=']
     res = ""
-    a =[]
     for mut in mutList : # Calculated percent of mutation if mut present in the dictionnary, else, percent of mut = 0
         if mut in dico.keys() :
             res += (str(round((dico[mut] * 100) / totalValue, 2)) + ";")
@@ -234,8 +233,26 @@ def graphique_qualite(x, y):
     plt.xlabel("quality maping")
     plt.ylabel("Nomber of reads")
     plt.title("Distribution of quality by nomber of reads")
-    plt.show()
+    plt.show(block=False)
 
+def plotIndels(indel_count):
+    if not indel_count:
+        print("Aucun alignement à afficher.")
+        return
+    # Axe X : pourcentages d'Indels par pas de 0,1 %
+    x = [i / 10 for i in range(round(max(indel_count) * 10) + 1)]
+    # Axe Y : nombre de reads pour chaque pourcentage
+    y = [indel_count[p] for p in x]
+
+    plt.figure(figsize=(12, 6))
+    plt.plot(x, y, color="steelblue", linewidth=1.5)
+    plt.xlabel("Pourcentage d'Indels (%)")
+    plt.ylabel("Nombre de reads")
+    plt.title("Distribution du pourcentage d'Indels par read")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show(block=False)
+    plt.pause(0.1)
 
 #### Summarize the results ####
 
@@ -286,8 +303,15 @@ def main(argv):
     readsCount(reads, n)
     print('\n')
     print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
-    alignmentCount(reads)
+    indel_count = alignmentCount(reads)
     print('\n')
+    
+        grap2 = input("Do you want to see the plot about the distribution of quality by nomber of reads ? [y/n] : ")
+    while grap2 != 'y' and grap2 !='n':
+        grap2= input("Please answer by 'y' or 'n' : ")
+    if grap2 == 'y':
+        plotIndels(indel_count)
+
     print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
     x,y = qualite(reads, n)
     print('\n')
@@ -302,7 +326,7 @@ def main(argv):
 
     
 ############### LAUNCH THE SCRIPT ###############
-
+ 
 if __name__ == "__main__":
     main(sys.argv[1:])
 
@@ -311,7 +335,7 @@ sys.stdout = terminal
 
 # Proposition d'exportation
 
-choix_export = input("Would you want to export your result ? [y/n] : ")
+choix_export = input("Would you want to export your result (The graphs are not included; you must download them separately)? [y/n] : ")
 while choix_export !='y' and choix_export != 'n' :
     choix_export = input("Please answer by 'y' or 'n' : ")
 if choix_export in ["y"]:
