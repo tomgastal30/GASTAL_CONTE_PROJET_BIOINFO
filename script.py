@@ -35,8 +35,6 @@ __licence__ = """This program is free software: you can redistribute it and/or m
 
 import os, sys, re, matplotlib.pyplot as plt, io, argparse
 
-########### OPTIONS ###########
-
 
 # 1/ Function to open the file
 
