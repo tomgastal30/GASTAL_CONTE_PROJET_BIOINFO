@@ -12,12 +12,12 @@ There are several possible options for running our script.
 
 | Option | Description |
 |---|---|
-| `-h` / `--help` | To see what other options are possible |
+| `-h` / `--help` | To have description about the options, like here |
 | `-i` / `--input` | To insert a file |
-| `-o` / `--output` | Which allows you to put a text file that will contain all your results |
+| `-o` / `--output` | To put a text file that will contain all your results |
 
 ```bash
-python3 script.py [-h / --help] -i Input.sam [-o/ --output 'name_you_want.txt']
+python3 script.py [-h / --help] -i 'INPUT.sam' [-o/ --output 'OUTPUT.txt']
 ```
 
 ## Project description
@@ -36,4 +36,15 @@ These functions are used to:
   - In addition, you can choose if you want the program to generate a graph of the distribution of the number of reads per indel percentages.
 - Count the number of mapped reads for quality intervals.
   - In addition, you can choose if you want the program to generate a graph of the distribution of the number of reads per quality interval.
+
+## Requirements
+
+- Python 3
+- matplotlib
+
+To install the required Python module, run:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
 
