@@ -4,6 +4,18 @@
 ##  Bioinfo Project ##
 #####   HAI724I  #####
 ######################
+There are several possible options for running our script.
+
+[-h/--help] 
+    to see what other options are possible
+-i / --input 
+    to insert a file
+[-o/--output] 
+    which allows you to create a text file to save what you have done
+
+```bash
+python3 script.py [-h / --help] -i Input.sam [-o/ --output 'name_you_want.txt']
+```
 
 In this project, we perform the analysis of a mapping Sam file.
 To do so, we program a Python code with several functions to have information about the reads.
