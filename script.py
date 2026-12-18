@@ -223,21 +223,21 @@ def graphique_qualite(x, y):
     plt.bar(x,y,color="steelblue", edgecolor="black")
     plt.xlabel("Mapping quality")
     plt.ylabel("Number of reads")
-    plt.title("Distribution of number of reads per quality intervals")
+    plt.title("Distribution of number of reads per quality interval")
     plt.show(block=False)
 
 def plotIndels(indelCount):
     if not indelCount:
         print("No alignement to print.")
         return
-    x = [i / 10 for i in range(round(max(indelCount) * 10) + 1)] # X axis = indels percentages per 0,1 %
-    y = [indelCount.get(p, 0) for p in x] # Y axis = number of reads per each indels percentage (0 if not exist)
+    x = [i / 10 for i in range(round(max(indelCount) * 10) + 1)] # X axis = indel percentages per 0,1 %
+    y = [indelCount.get(p, 0) for p in x] # Y axis = number of reads per each indel percentage (0 if not exist)
 
     plt.figure(figsize=(12, 6))
     plt.plot(x, y, color="steelblue", linewidth=1.5)
-    plt.xlabel("Indels percentage (%)")
+    plt.xlabel("Indel percentage (%)")
     plt.ylabel("Number of reads")
-    plt.title("Distribution of number of reads per indels persentages")
+    plt.title("Distribution of number of reads per indel persentages")
     plt.grid(alpha=0.3)
     plt.tight_layout()
     plt.show(block=False)
