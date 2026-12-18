@@ -33,25 +33,12 @@ __licence__ = """This program is free software: you can redistribute it and/or m
 
 ############### IMPORT MODULES ###############
 
-import os, sys, re, matplotlib.pyplot as plt, io
+import os, sys, re, matplotlib.pyplot as plt, io, argparse
 
-# Stockage des resultats en memoire
-historique = io.StringIO()
+########### OPTIONS ###########
 
-# Conservation du terminal original
-terminal = sys.stdout
 
-class Tee:
-    def write(self, message):
-        terminal.write(message)
-        historique.write(message)
-
-    def flush(self):
-        terminal.flush()
-        historique.flush()
-
-# Affichage dans le terminal et stockage en memoire
-sys.stdout = Tee()
+# 1/ Function to open the file
 
 ### Open the given file ONCE as a list of parsed read dictionaries ###
 def openSam(file_path):
@@ -135,7 +122,7 @@ def readCigar(cigar):
             res += (str(round((dico[mut] * 100) / totalValue, 2)) + ";")
         else :
             res += ("0.00" + ";")
-    return [res, int(round((dico['M'] * 100) / totalValue, 2))]
+    return [res, int(round((dico.get('M',0) * 100) / totalValue, 2)), int(round(((dico.get('I',0)+dico.get('D',0)) * 100) / totalValue, 2))]
 
 
 ### Count the number of reads of each flag lower than a given quality limit + functional analysis of the flag ###
@@ -180,22 +167,28 @@ def alignmentCount(reads):
         else :
             compteur[cigar] = 1
     
-    cigar_compteur = {(0,50) : 0, (51,90) : 0, (91,99) : 0, (100,100) : 0} # mutation percentage intervals
+    cigar_compteur = {100 : 0, "autre" : 0}
     total = 0
+    indelCount = {}
 
-    for keys,values in compteur.items():
-        for intervalle in cigar_compteur:
-            cigar = readCigar(keys)[1] # extract the cigar + convert it into mutation percentage
-            debut, fin = intervalle
-            if debut <= cigar <= fin:
-                cigar_compteur[(debut,fin)] += values
-                total += int(values)
-    
-    print(str((0,50)) + "% = Non homogeneous alignments, number of reads : " + str(cigar_compteur[(0,50)]))
-    print(str((51,90)) + "% = Moderately homogeneous alignments, number of reads : " + str(cigar_compteur[(51,90)]))
-    print(str((91,99)) + "% = Almost perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(91,99)]))
-    print(str(100) + "% = Perfectly homogeneous alignments, number of reads : " + str(cigar_compteur[(100,100)]))
+    for cigar,nb in compteur.items():
+        cigarMut = readCigar(cigar) # read the cigar
+        cigarM = cigarMut[1] # percentage of 'M'
+        cigarIndel = cigarMut[2] # percentage of indels ('I'+'D')
+        if cigarM == 100:
+            cigar_compteur[100] += nb
+        else:
+            cigar_compteur["autre"] += nb
+            if cigarIndel in indelCount:
+                indelCount[cigarIndel] += nb
+            else:
+                indelCount[cigarIndel] = nb
+        total += int(nb)
+
+    print("Perfectly aligned reads (100%), number of reads : " + str(cigar_compteur[100]) + ", percentage in the data : " + str(cigar_compteur[100]/total*100) + "%")
+    print("Unperfectly aligned reads (<100%), number of reads : " + str(cigar_compteur["autre"]) + ", percentage in the data : " + str(cigar_compteur["autre"]/total*100) + "%")
     print("TOTAL = ", str(total))
+    return indelCount
 
 ### Count the number of reads for each quality interval, lower than a given quality limit ###
 def qualite(reads, n): 
@@ -221,7 +214,7 @@ def qualite(reads, n):
     x=[]
     y=[]
     for keys,values in compteur.items():
-        print("Qualite : " + str(keys) + ", number of reads : " + str(values))
+        print("Quality : " + str(keys) + ", number of reads : " + str(values))
         x.append(str(keys))
         y.append(values)
         total += int(values)
@@ -230,48 +223,70 @@ def qualite(reads, n):
 
 def graphique_qualite(x, y):
     plt.bar(x,y,color="steelblue", edgecolor="black")
-    plt.xlabel("quality maping")
-    plt.ylabel("Nomber of reads")
-    plt.title("Distribution of quality by nomber of reads")
+    plt.xlabel("Mapping quality")
+    plt.ylabel("Number of reads")
+    plt.title("Distribution of number of reads per quality intervals")
     plt.show(block=False)
 
-def plotIndels(indel_count):
-    if not indel_count:
-        print("Aucun alignement à afficher.")
+def plotIndels(indelCount):
+    if not indelCount:
+        print("No alignement to print.")
         return
-    # Axe X : pourcentages d'Indels par pas de 0,1 %
-    x = [i / 10 for i in range(round(max(indel_count) * 10) + 1)]
-    # Axe Y : nombre de reads pour chaque pourcentage
-    y = [indel_count[p] for p in x]
+    x = [i / 10 for i in range(round(max(indelCount) * 10) + 1)] # X axis = indels percentages per 0,1 %
+    y = [indelCount.get(p, 0) for p in x] # Y axis = number of reads per each indels percentage (0 if not exist)
 
     plt.figure(figsize=(12, 6))
     plt.plot(x, y, color="steelblue", linewidth=1.5)
-    plt.xlabel("Pourcentage d'Indels (%)")
-    plt.ylabel("Nombre de reads")
-    plt.title("Distribution du pourcentage d'Indels par read")
+    plt.xlabel("Indels percentage (%)")
+    plt.ylabel("Number of reads")
+    plt.title("Distribution of number of reads per indels persentages")
     plt.grid(alpha=0.3)
     plt.tight_layout()
     plt.show(block=False)
     plt.pause(0.1)
+    
+# Store the results
+historique = io.StringIO()
 
-#### Summarize the results ####
+# Conserve the original terminal
+terminal = sys.stdout
 
-## Output function ?
+class Tee:
+    def write(self, message):
+        terminal.write(message)
+        historique.write(message)
+
+    def flush(self):
+        terminal.flush()
+        historique.flush()
+
+# Print in the terminal + store in memory
+sys.stdout = Tee()
+
+# Ask a question and store the answer without printing it in the output file
+def ask(question):
+    terminal.write(question)
+    terminal.flush()
+    return input()
 
 #### Main function ####
 
-def main(argv):
+def main():
 
-    if len(argv) < 1: # if no argument is given, the code don't run
-        print("Usage: python script.py <mapping_file>")
-        print("The User must specify the mapping file in argument.")
-        sys.exit(1)
-    
-    path = argv[0] # mapping file = first argument
+    parser = argparse.ArgumentParser(description="SAM file analysis")
+
+    parser.add_argument("-i", "--input", help="Input SAM file", required=True)
+    parser.add_argument("-o", "--output", help="Output TXT file",  required=False)
+
+    args = parser.parse_args()
+
+    path = args.input # mapping file = first argument
+    outputFile = args.output
+
     while True:
         if not(os.path.isfile(path) and os.path.exists(path) and path.endswith(".sam")): # test if the path is an existing sam file
             print(path + " does not exists or isn't a sam file.")
-            path = input("Give an existing sam file/path (must have the .sam extension): ")
+            path = ask("Give an existing sam file/path (must have the .sam extension): ")
             continue
     
         try:
@@ -280,15 +295,15 @@ def main(argv):
 
         except ValueError as e:
             print(e)
-            path = input("Give a valid SAM file: ")
+            path = ask("Give a valid SAM file: ")
 
-    rep = input("Do you want to use a quality limit ? [y/n] : ")
+    rep = ask("Do you want to use a quality limit? [y/n] : ")
     while rep != 'y' and rep!= 'n':
-        rep = input("Please answer by 'y' or 'n' : ")
+        rep = ask("Please answer by 'y' or 'n' : ")
     if rep == 'y':
-        n = int(input("Enter a quality limit for the quality intervals (between 0 and 60). By default, we recommand 30 : "))
+        n = int(ask("Enter a quality limit (between 0 and 60). By default, we recommand 30 : "))
         while n<0 or n>60 :
-            n = int(input("Please, re-enter a quality limit for the quality intervals (between 0 and 60). By default, we recommand 30 : "))
+            n = int(ask("Please, re-enter a quality limit (between 0 and 60). By default, we recommand 30 : "))
     else:
         n = 60 # maximum value for the quality limit = no limit
 
@@ -303,24 +318,37 @@ def main(argv):
     readsCount(reads, n)
     print('\n')
     print("############ NUMBER OF READS PER CIGAR (Q3) ############" + '\n')
-    indel_count = alignmentCount(reads)
+    indelCount = alignmentCount(reads)
     print('\n')
     
-        grap2 = input("Do you want to see the plot about the distribution of quality by nomber of reads ? [y/n] : ")
-    while grap2 != 'y' and grap2 !='n':
-        grap2= input("Please answer by 'y' or 'n' : ")
-    if grap2 == 'y':
-        plotIndels(indel_count)
+    graph = ask("Do you want to see the line plot about the distribution of number of reads per percentage of indels? [y/n] : ")
+    while graph != 'y' and graph !='n':
+        graph = ask("Please answer by 'y' or 'n' : ")
+    if graph == 'y':
+        plotIndels(indelCount)
 
     print("############ NUMBER OF READS PER QUALITY INTERVAL (Q4) ############" + '\n')
     x,y = qualite(reads, n)
     print('\n')
     
-    grap = input("Do you want to see the plot about the distribution of quality by nomber of reads ? [y/n] : ")
-    while grap != 'y' and grap !='n':
-        grap= input("Please answer by 'y' or 'n' : ")
-    if grap == 'y':
+    graph2 = ask("Do you want to see the barplot about the distribution of quality by number of reads? [y/n] : ")
+    while graph2 != 'y' and graph2 !='n':
+        graph2 = ask("Please answer by 'y' or 'n' : ")
+    if graph2 == 'y':
         graphique_qualite(x,y)
+
+    # Restauration du terminal
+    sys.stdout = terminal
+
+    # Exportation des résultats
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as fichier:
+            fichier.write(historique.getvalue())
+        print("Results exported to " + args.output)
+    else:
+        print("No file exported.")
+
+    historique.close()
         
 
 
@@ -328,25 +356,5 @@ def main(argv):
 ############### LAUNCH THE SCRIPT ###############
  
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()
 
-# Restauration du terminal
-sys.stdout = terminal
-
-# Proposition d'exportation
-
-choix_export = input("Would you want to export your result (The graphs are not included; you must download them separately)? [y/n] : ")
-while choix_export !='y' and choix_export != 'n' :
-    choix_export = input("Please answer by 'y' or 'n' : ")
-if choix_export in ["y"]:
-    nom = input("Name your fichier of resultant : ")
-    if not nom:
-        nom = "resultats"
-    if not nom.endswith(".txt"):
-        nom += ".txt"
-    with open(nom, "w", encoding="utf-8") as fichier:
-        fichier.write(historique.getvalue())
-else:
-    print("Aucun fichier exporté.")
-
-historique.close()
